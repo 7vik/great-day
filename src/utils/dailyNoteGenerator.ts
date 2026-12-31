@@ -13,6 +13,7 @@ import { sampleForScope } from './taskSampler';
 import { parseIcsForDate, type CalendarEvent } from './icsParser';
 import { convertOverdueScheduled } from './rollover';
 import { dayLong, formatDate } from './dateUtils';
+import { selectPreviousDailyNoteDate, stripUncheckedTasks } from './cleanup';
 import type GreatDayPlugin from '../main';
 
 /** Resolves {{year}} in a folder path to the current year. */
@@ -326,8 +327,58 @@ export async function createDailyNote(
 	// the file (see the `syncedTodos` parameter for why that read is unsafe).
 	const content = await generateDailyNoteContent(app, settings, date, syncResult.todos);
 	const file = await app.vault.create(filePath, content);
+	if (settings.cleanPreviousDailyNote) {
+		await cleanPreviousDailyNote(app, settings, date);
+	}
 	await app.workspace.openLinkText(filePath, '', false);
 	return file;
+}
+
+/** Finds the most recent daily note that exists before the given date. */
+export function findPreviousDailyNote(
+	app: App,
+	settings: GreatDaySettings,
+	date: moment.Moment,
+): TFile | null {
+	const notesByDate = new Map<string, TFile>();
+	for (const file of app.vault.getMarkdownFiles()) {
+		const fileName = file.path.split('/').at(-1);
+		if (!fileName?.endsWith('.md')) continue;
+		const noteDate = moment(fileName.slice(0, -3), settings.dateFormat, true);
+		if (!noteDate.isValid()) continue;
+
+		const expectedPath = normalizePath(
+			`${resolveFolder(settings.dailyNotesFolder, noteDate)}/${formatDate(noteDate, settings.dateFormat)}.md`,
+		);
+		if (file.path !== expectedPath) continue;
+		notesByDate.set(noteDate.format('YYYY-MM-DD'), file);
+	}
+
+	const previousDate = selectPreviousDailyNoteDate(
+		[...notesByDate.keys()],
+		date.format('YYYY-MM-DD'),
+	);
+	return previousDate ? notesByDate.get(previousDate) ?? null : null;
+}
+
+/**
+ * Removes unticked tasks from the most recent daily note before `date`.
+ * Returns the note that was cleaned, or null if there is no previous note.
+ */
+export async function cleanPreviousDailyNote(
+	app: App,
+	settings: GreatDaySettings,
+	date: moment.Moment,
+): Promise<TFile | null> {
+	const previousNote = findPreviousDailyNote(app, settings, date);
+	if (!previousNote) return null;
+
+	const content = await app.vault.read(previousNote);
+	const cleaned = stripUncheckedTasks(content);
+	if (cleaned !== content) {
+		await app.vault.modify(previousNote, cleaned);
+	}
+	return previousNote;
 }
 
 /** Gets the daily note file for a given date (or null if it doesn't exist). */

@@ -44,6 +44,7 @@ At midnight (or when you run **End day**), the plugin syncs the daily note. Obsi
 - **Unchecked tasks** → stay in TODOs (automatically rolled back)
 - **New tagged tasks** → appended to the appropriate TODOs section
 - **New date-tagged tasks** → appended to **# Scheduled** in TODOs
+- **Previous daily note** → unticked tasks are removed after the new note is created, leaving only completed tasks (configurable in settings)
 
 ## TODOs.md format
 
@@ -85,6 +86,7 @@ Sunday:
 - **Daily notes folder** — where daily notes are stored (default: `Daily Notes/{{year}}`)
 - **Date format** — moment.js format for filenames (default: `YYYY-MM-DD`)
 - **Auto rollover at midnight** — enable/disable automatic syncing (enabled by default)
+- **Clean up previous daily note** — when a new daily note is created, remove unticked tasks from the previous daily note so unfinished tasks don't clutter search results (enabled by default). Ticked tasks and freeform content below the `---` rule are kept.
 - **Weekly todos review** — add a review task on a specific day each week
 - **New tasks heading** — heading text for the new-tasks section
 

@@ -11,6 +11,11 @@ export interface GreatDaySettings {
 	chillWeekends: boolean;
 	icsCalendarUrl: string;
 	autoRolloverAtMidnight: boolean;
+	/**
+	 * When a new daily note is created, remove unticked tasks from the previous
+	 * daily note so unfinished tasks don't pile up in search results.
+	 */
+	cleanPreviousDailyNote: boolean;
 	lastSuccessfulSyncDate: string;
 	/**
 	 * How many times a week/month/year task must be surfaced in a daily note
@@ -31,6 +36,7 @@ export const DEFAULT_SETTINGS: GreatDaySettings = {
 	chillWeekends: false,
 	icsCalendarUrl: '',
 	autoRolloverAtMidnight: true,
+	cleanPreviousDailyNote: true,
 	lastSuccessfulSyncDate: '',
 	showsBeforeDemotion: 3,
 };
@@ -94,6 +100,18 @@ export class GreatDaySettingTab extends PluginSettingTab {
 					.setValue(this.plugin.settings.autoRolloverAtMidnight)
 					.onChange(async (value) => {
 						this.plugin.settings.autoRolloverAtMidnight = value;
+						await this.plugin.saveSettings();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName('Clean up previous daily note')
+			.setDesc('When a new daily note is created, remove unticked tasks from the previous daily note so they don\'t clutter search results. Ticked tasks are kept.')
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.cleanPreviousDailyNote)
+					.onChange(async (value) => {
+						this.plugin.settings.cleanPreviousDailyNote = value;
 						await this.plugin.saveSettings();
 					}),
 			);
